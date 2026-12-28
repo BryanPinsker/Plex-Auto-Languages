@@ -102,6 +102,12 @@ class PlexPlaying(PlexAlert):
             else:
                 user_id, username = cached_client_data  # old format
             plex.cache.user_clients[self.client_identifier] = (user_id, username, datetime.now())
+
+        # Forget the client's user as soon as its session stops, whatever was playing:
+        # the next session on this client may belong to another user.
+        if self.session_state == "stopped":
+            plex.cache.user_clients.pop(self.client_identifier, None)
+
         user_plex = plex.get_plex_instance_of_user(user_id)
         if user_plex is None:
             return
@@ -169,8 +175,6 @@ class PlexPlaying(PlexAlert):
             logger.debug(f"[Play Session] End of session {self.session_key} for user {user_id}")
             if self.session_key in plex.cache.session_states:
                 del plex.cache.session_states[self.session_key]
-            if self.client_identifier in plex.cache.user_clients:
-                del plex.cache.user_clients[self.client_identifier]
             return
 
         # Limit the size of default_streams to prevent memory leak
